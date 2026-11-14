@@ -24,6 +24,7 @@ from twitchAPI.twitch import Twitch
 from twitchAPI.type import AuthScope, ChatEvent
 
 from custom_commands import check_for_command as is_command_existing
+from custom_commands import get_standard_command_by_name
 from gift_subs.sql import add_twitch_id, get_gifted_count, get_rewards, update_gifted_count
 from mod_action import add_ban, get_banned_users, remove_ban  # noqa
 from quotes import get_quote
@@ -269,6 +270,11 @@ class SharkBot:
         assert self.twitch
         assert self.chat
 
+        # reply, level, active = await get_standard_command_by_name("!raid")
+
+        # if not active:
+        #     return
+
         event = _event.event
         raider_name = event.from_broadcaster_user_name
         raider_id = event.from_broadcaster_user_id
@@ -320,8 +326,11 @@ class SharkBot:
 
     async def shark_teeth_command(self, cmd: ChatCommand):
         teeth_dict = await get_shark_teeth(int(cmd.user.id))
+        _cmd = await get_standard_command_by_name("teeth")
+        if not _cmd[2]:
+            return
         messages = []
-        message = "Here are all your shark teeth:"
+        message = _cmd[0]
         for type, count in teeth_dict.items():
             if len(message) + len(f"{type}: {count}, ") <= 500:
                 message += f"{type}: {count}, "
@@ -398,6 +407,11 @@ class SharkBot:
         assert self.dyslexxik_id
         assert self.chat
 
+        reply, level, active = await get_standard_command_by_name("!clip")
+
+        if not active:
+            return
+
         if not cmd.room:
             return
 
@@ -423,7 +437,7 @@ class SharkBot:
         if clip is None:
             await self.chat.send_message(room=cmd.room.name, text="Sorry, but I could not find the created clip")
             return
-        await self.chat.send_message(room=cmd.room.name, text=clip.url)
+        await self.chat.send_message(room=cmd.room.name, text=reply + " " + clip.url)
 
     async def get_gift_sub_count_command(self, cmd: ChatCommand):
         try:

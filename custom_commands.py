@@ -19,6 +19,20 @@ async def init_db():
                     streamer TEXT NOT NULL -- The streamer where this command should work in.\
                     UNIQUE(name, streamer)
                 )""")
+    await conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS standard_commands
+        (
+            id INTEGER PRIMARY KEY,
+            name TEXT,
+            reply TEXT,
+            user_level TEXT,
+            active BOOLEAN,
+            steamer TEXT NOT NULL
+            UNIQUE(name, streamer)
+        )
+        """
+    )
     await conn.commit()
 
 
@@ -74,6 +88,15 @@ async def get_command_list():
                     command_active.append(active)
                 return command_names, command_replies, command_user_levels, command_active
             return None
+
+
+async def get_standard_command_by_name(name: str):
+    async with aiosqlite.connect(DB_PATH) as conn:
+        cur = await conn.execute("SELECT reply, user_level, active FROM standard_commands WHERE name=?", (name,))
+        result = await cur.fetchone()
+        if result is None:
+            raise LookupError("Could not find requested command")
+        return result[0], CommandLevels.parse(result[1]), bool(result[2])
 
 
 asyncio.run(init_db())
