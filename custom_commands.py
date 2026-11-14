@@ -28,7 +28,7 @@ async def init_db():
             reply TEXT,
             user_level TEXT,
             active BOOLEAN,
-            steamer TEXT NOT NULL
+            steamer TEXT NOT NULL,
             UNIQUE(name, streamer)
         )
         """
