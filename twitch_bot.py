@@ -472,31 +472,15 @@ class SharkBot:
         rewards_gotten = await self.calculate_rewards(old_gift_sub_count, gifted_count)
 
         if rewards_gotten:
-            custom_emote = "custom emote" in rewards_gotten
-            custom_art = "custom art" in rewards_gotten
             date_night = "date night with shark" in rewards_gotten
-            rewards_literal = ["custom emote", "custom art", "date night with shark"]
-            custom_emote_str = (
-                f"{rewards_gotten[rewards_literal[0]]} custom emote{'s' if rewards_gotten[rewards_literal[0]] else ''}"
-                if custom_emote
-                else ""
-            )
-            custom_art_str = (
-                f"{',' if custom_emote else ''}"
-                f"{rewards_gotten[rewards_literal[0]]} custom art{'s' if rewards_gotten[rewards_literal[0]] else ''}"
-                if custom_art
-                else ""
-            )
+            rewards_literal = "date night with shark"
             date_night_str = (
-                f"{',' if custom_emote or custom_art else ''}"
-                f", {rewards_gotten[rewards_literal[0]]} date night{'s' if rewards_gotten[rewards_literal[0]] else ''} with shark"  # noqa
+                f"{rewards_gotten[rewards_literal]} date night{'s' if rewards_gotten[rewards_literal[0]] else ''} with shark"  # noqa
                 if date_night
                 else ""
             )
             normal_msg = (
                 f"Your tithe has been accepted, and in return They have bestowed upon you a "
-                f"{custom_emote_str}"
-                f"{custom_art_str}"
                 f"{date_night_str}"
                 "with Shark. The old gods are satisfied... for now. Shark with reach out on their behalf."
             )
