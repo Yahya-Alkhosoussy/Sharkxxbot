@@ -8,11 +8,18 @@ from pathlib import Path
 from random import randint
 
 import aiosqlite
+from custom_commands import check_for_command as is_command_existing
+from custom_commands import get_standard_command_by_name
 from dotenv import load_dotenv
+from gift_subs.sql import add_twitch_id, get_gifted_count, get_rewards, update_gifted_count
+from mod_action import add_ban, get_banned_users, remove_ban  # noqa
+from quotes import get_quote
+from redeems.redeems import deal_with_sharktooth, deal_with_VIP
+from redeems.SQL.shark_tooth import get_shark_teeth
 from twitchAPI.chat import Chat, ChatCommand, ChatMessage, EventData
 from twitchAPI.eventsub.websocket import EventSubWebsocket
 from twitchAPI.helper import first
-from twitchAPI.oauth import UserAuthenticationStorageHelper
+from twitchAPI.oauth import UserAuthenticationStorageHelper, UserAuthenticator
 from twitchAPI.object.eventsub import (
     ChannelBanEvent,
     ChannelPointsCustomRewardRedemptionAddEvent,
@@ -22,14 +29,6 @@ from twitchAPI.object.eventsub import (
 )
 from twitchAPI.twitch import Twitch
 from twitchAPI.type import AuthScope, ChatEvent
-
-from custom_commands import check_for_command as is_command_existing
-from custom_commands import get_standard_command_by_name
-from gift_subs.sql import add_twitch_id, get_gifted_count, get_rewards, update_gifted_count
-from mod_action import add_ban, get_banned_users, remove_ban  # noqa
-from quotes import get_quote
-from redeems.redeems import deal_with_sharktooth, deal_with_VIP
-from redeems.SQL.shark_tooth import get_shark_teeth
 from utils.core import CommandLevels, GiftedSub, TwitchUser, get_full_path
 
 load_dotenv()
@@ -73,6 +72,22 @@ USER_SCOPE = [
 TARGET_CHANNEL = ["sharkocalypse", "dyslexxik"]
 
 
+def make_auth_generator(port: int):
+    async def generate(twitch: Twitch, scopes: list[AuthScope]) -> tuple[str, str]:
+        authenticator = UserAuthenticator(
+            twitch,
+            scopes,
+            url=f"http://localhost:{port}",
+            port=port,
+        )
+        result = await authenticator.authenticate()
+        if result is None:
+            raise RuntimeError("Twitch authentication failed or was cancelled")
+        return result  # (token, refresh_token)
+
+    return generate
+
+
 class SharkBot:
     def __init__(self, app_id: str, app_secret: str, user_scope: list[AuthScope], target_channels: list[str]):
         self.app_id = app_id
@@ -97,23 +112,28 @@ class SharkBot:
     async def setup(self):
         self.sharkocalypse_twitch = await Twitch(self.app_id, self.app_secret)
         shark_twitch_helper = UserAuthenticationStorageHelper(
-            self.sharkocalypse_twitch, SHARK_MOD_SCOPE, Path("tokens/sharkocalypse_mod.json")
+            self.sharkocalypse_twitch, SHARK_MOD_SCOPE, Path("tokens/sharkocalypse_mod.json"), make_auth_generator(17564)
         )
         await shark_twitch_helper.bind()
 
         self.sharkocalypse_redeem_twitch = await Twitch(self.app_id, self.app_secret)
         shark_redeem_helper = UserAuthenticationStorageHelper(
-            self.sharkocalypse_redeem_twitch, BROADCAST_SCOPE, Path("tokens/sharkocalypse_broadcast.json")
+            self.sharkocalypse_redeem_twitch,
+            BROADCAST_SCOPE,
+            Path("tokens/sharkocalypse_broadcast.json"),
+            make_auth_generator(17564),
         )
         await shark_redeem_helper.bind()
 
         self.dyslexxik_twitch = await Twitch(self.app_id, self.app_secret)
-        dys_twitch_helper = UserAuthenticationStorageHelper(self.dyslexxik_twitch, MOD_SCOPE, Path("tokens/dyslexxik_mod.json"))
+        dys_twitch_helper = UserAuthenticationStorageHelper(
+            self.dyslexxik_twitch, MOD_SCOPE, Path("tokens/dyslexxik_mod.json"), make_auth_generator(17564)
+        )
         await dys_twitch_helper.bind()
 
         self.dyslexxik_redeem_twitch = await Twitch(self.app_id, self.app_secret)
         dys_redeem_helper = UserAuthenticationStorageHelper(
-            self.dyslexxik_redeem_twitch, BROADCAST_SCOPE, Path("tokens/dyslexxik_broadcast.json")
+            self.dyslexxik_redeem_twitch, BROADCAST_SCOPE, Path("tokens/dyslexxik_broadcast.json"), make_auth_generator(17564)
         )
         await dys_redeem_helper.bind()
 
