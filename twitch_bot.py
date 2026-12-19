@@ -407,10 +407,10 @@ class SharkBot:
         assert self.dyslexxik_id
         assert self.chat
 
-        reply, level, active = await get_standard_command_by_name("!clip")
+        # reply, level, active = await get_standard_command_by_name("!clip")
 
-        if not active:
-            return
+        # if not active:
+        #     return
 
         if not cmd.room:
             return
@@ -437,7 +437,7 @@ class SharkBot:
         if clip is None:
             await self.chat.send_message(room=cmd.room.name, text="Sorry, but I could not find the created clip")
             return
-        await self.chat.send_message(room=cmd.room.name, text=reply + " " + clip.url)
+        await self.chat.send_message(room=cmd.room.name, text=clip.url)
 
     async def get_gift_sub_count_command(self, cmd: ChatCommand):
         try:
